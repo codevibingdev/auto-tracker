@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Auto Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0f11;
+      --surface: #17191d;
+      --border: rgba(255,255,255,0.07);
+      --text: #f0ede8;
+      --muted: #7a7977;
+      --accent: #e8a838;
+      --accent-dim: rgba(232,168,56,0.12);
+      --green: #4caf82;
+      --green-dim: rgba(76,175,130,0.12);
+      --red: #e05252;
+      --red-dim: rgba(224,82,82,0.12);
+      --mono: 'DM Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 20px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .icon {
+      width: 34px; height: 34px;
+      background: var(--accent-dim);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .icon svg { width: 18px; height: 18px; fill: var(--accent); }
+
+    .title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 1px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .stat.wide {
+      grid-column: 1 / -1;
+    }
+
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .stat-unit {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 3px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 18px 0;
+    }
+
+    .input-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 16px;
+      padding: 10px 14px;
+      outline: none;
+      -moz-appearance: textfield;
+      transition: border-color 0.2s;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      background: var(--accent);
+      color: #0e0f11;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 16px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:active { transform: scale(0.97); opacity: 0.85; }
+
+    .result {
+      margin-top: 12px;
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .result.over {
+      background: var(--red-dim);
+      border: 1px solid rgba(224,82,82,0.2);
+      display: flex;
+    }
+
+    .result.under {
+      background: var(--green-dim);
+      border: 1px solid rgba(76,175,130,0.2);
+      display: flex;
+    }
+
+    .result-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .result.over .result-dot { background: var(--red); }
+    .result.under .result-dot { background: var(--green); }
+
+    .result-text {
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .result.over .result-text { color: var(--red); }
+    .result.under .result-text { color: var(--green); }
+
+    .result-num {
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .progress-wrap {
+      margin-top: 16px;
+    }
+
+    .progress-bar-bg {
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--accent);
+      transition: width 0.6s cubic-bezier(.4,0,.2,1);
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.85 7h10.29l1.08 3.11H5.77L6.85 7zM19 17H5v-5h14v5z"/>
+          <circle cx="7.5" cy="14.5" r="1.5"/>
+          <circle cx="16.5" cy="14.5" r="1.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="title">Auto tracker</div>
+        <div class="subtitle" id="datum">—</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Dagen in bezit</div>
+        <div class="stat-value" id="days">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Per dag</div>
+        <div class="stat-value">41<span class="stat-unit">km</span></div>
+      </div>
+      <div class="stat wide">
+        <div class="stat-label">Toegestane km tot vandaag</div>
+        <div class="stat-value" id="allowedKm">—<span class="stat-unit">km</span></div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-labels">
+        <span>13 feb 2026</span>
+        <span id="year-end">13 feb 2027</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress" style="width:0%"></div>
+      </div>
+      <div class="progress-labels">
+        <span>start</span>
+        <span id="pct">—</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="input-label">Huidige km-stand invoeren</div>
+    <div class="input-row">
+      <input type="number" id="currentKm" placeholder="bijv. 3200" inputmode="numeric">
+      <button onclick="calculate()">Bereken</button>
+    </div>
+
+    <div class="result" id="result">
+      <div class="result-dot"></div>
+      <div class="result-text" id="result-text"></div>
+    </div>
+  </div>
+
+  <script>
+    const startDate = new Date("2026-02-13");
+    const yearlyKm = 15000;
+    const dailyKm = yearlyKm / 365;
+
+    function update() {
+      const today = new Date();
+      const diffTime = today - startDate;
+      const days = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+      const allowed = Math.round(days * dailyKm);
+      const totalDays = 365;
+      const pct = Math.min(100, Math.round((days / totalDays) * 100));
+
+      document.getElementById("days").textContent = days;
+      document.getElementById("allowedKm").innerHTML = allowed + '<span class="stat-unit">km</span>';
+      document.getElementById("datum").textContent = today.toLocaleDateString('nl-NL', { weekday:'long', day:'numeric', month:'long' });
+      document.getElementById("progress").style.width = pct + "%";
+      document.getElementById("pct").textContent = pct + "% van jaar";
+    }
+
+    function calculate() {
+      const startDate = new Date("2026-02-13");
+      const today = new Date();
+      const diffTime = today - startDate;
+      const days = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+      const allowed = Math.round(days * dailyKm);
+
+      const currentKm = parseInt(document.getElementById("currentKm").value);
+      if (isNaN(currentKm)) return;
+
+      const diff = currentKm - allowed;
+      const el = document.getElementById("result");
+      const txt = document.getElementById("result-text");
+      el.className = "result";
+
+      if (diff > 0) {
+        el.classList.add("over");
+        txt.innerHTML = '<span class="result-num">+' + diff + ' km</span><br>boven schema';
+      } else {
+        el.classList.add("under");
+        txt.innerHTML = '<span class="result-num">' + Math.abs(diff) + ' km</span><br>onder schema';
+      }
+    }
+
+    document.getElementById("currentKm").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") calculate();
+    });
+
+    update();
+    setInterval(update, 60000);
+  </script>
+</body>
+</html>
